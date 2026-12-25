@@ -681,6 +681,10 @@ void main(){
   o=vec4(inv(c)*uLight*a,a)*uAlpha;
 }`);
 
+const THREAD=program(`uniform mat4 uVP;uniform vec3 uFrom,uTo,uSide;out float k;
+void main(){k=float(gl_VertexID&1)*2.-1.;gl_Position=uVP*vec4(mix(uFrom,uTo,float(gl_VertexID>>1))+uSide*k,1.);}`,`
+in float k;out vec4 o;uniform vec3 uCol;uniform float uAlpha;void main(){float a=(1.-k*k)*uAlpha;o=vec4(uCol*a,a);}`);
+
 // 7. 后期：拖尾、泛光、合成
 const COPY=program(FULL,`in vec2 uv;out vec4 o;uniform sampler2D uTex;void main(){o=vec4(texture(uTex,uv).rgb,1.);}`);
 const FADE=program(FULL,`in vec2 uv;out vec4 o;uniform sampler2D uTex;uniform float uKeep;uniform vec2 uS;
@@ -766,6 +770,7 @@ function resize(){
   const cw=canvas.clientWidth||innerWidth,ch=canvas.clientHeight||innerHeight,cap=low?1.2e6:2.3e6;
   let k=Math.min(devicePixelRatio||1,2)*LEVELS[quality][0];const px=cw*ch*k*k;if(px>cap)k*=Math.sqrt(cap/px);
   const w=Math.max(4,Math.round(cw*k)),h=Math.max(4,Math.round(ch*k));
+  if(cw!==view.cw||ch!==view.ch||!view.top){const t=$('tools').getBoundingClientRect();if(t.width){view.top=t.bottom;view.right=t.right}}
   view.aspect=cw/ch;view.cw=cw;view.ch=ch;
   if(w===W&&h===H)return;W=canvas.width=w;H=canvas.height=h;
   if(RT)[RT.scene,RT.back,RT.half,...RT.trail,...RT.bloom].forEach(o=>{gl.deleteTexture(o.t);gl.deleteFramebuffer(o.f);if(o.d)gl.deleteRenderbuffer(o.d)});
@@ -775,7 +780,7 @@ function resize(){
 
 /* ================= 相机 ================= */
 const FOV=.6,TANF=Math.tan(FOV/2);
-const view={yaw:.5,pitch:-.03,dist:40,ty:5.2,shift:0,aspect:1,cw:1,ch:1,eye:[0,0,1],R:[1,0,0],U:[0,1,0],F:[0,0,-1],vp:new Float32Array(16)};
+const view={top:0,right:0,yaw:.5,pitch:-.03,dist:40,ty:5.2,shift:0,aspect:1,cw:1,ch:1,eye:[0,0,1],R:[1,0,0],U:[0,1,0],F:[0,0,-1],vp:new Float32Array(16)};
 const goal={yaw:.5,pitch:-.03,dist:30,ty:5.2,zoom:1,spin:0};
 let textSize=[10,3],ink=1;
 function preset(shape){ // 每种形态各自合适的机位：[俯仰, 看向的高度, 需要装下的宽, 高]
@@ -800,7 +805,7 @@ function camera(dt){
 function ray(x,y){const a=(x/view.cw*2-1)*TANF*view.aspect,b=(1-y/view.ch*2+view.shift)*TANF;return norm([0,1,2].map(i=>view.F[i]+view.R[i]*a+view.U[i]*b))}
 
 /* ================= 状态 ================= */
-const S={shape:0,T:0,next:-1,wait:0,bang:false,squeeze:0,impulse:0,w:[1,0,0,0],litY:-.2,starOn:.1,starLit:false,frost:.27,shock:[0,0],flash:0,trail:1,burst:[0,5,0],gal:0,front:.5,back:0,idle:9,auto:false,autoT:0,box:0,boxK:0}; // box：形态 3 现在排的是礼物盒，不是字
+const S={shape:0,T:0,next:-1,wait:0,bang:false,squeeze:0,impulse:0,w:[1,0,0,0],litY:-.2,starOn:.1,starLit:false,frost:.27,shock:[0,0],flash:0,trail:1,burst:[0,5,0],gal:0,front:.5,hold:.5,back:0,idle:9,auto:false,autoT:0,box:0,boxK:0}; // box：形态 3 现在排的是礼物盒，不是字
 const SPRING=[{k:24,swirl:11},{k:8,swirl:5},{k:15,swirl:8},{k:18,swirl:7}];
 const star={p:[0,1,0],v:[0,0,0],s:.3,a:0};
 const notes=new Float32Array(16);
@@ -813,7 +818,7 @@ function go(shape,burst){
 }
 function commit(){
   if(S.shape!==1)S.back=S.shape;
-  S.shape=S.next;S.next=-1;S.T=0;if(S.shape!==3)S.box=0;S.squeeze=0;S.trail=calm?0:1;S.front=goal.yaw;S.starLit=false;S.litY=-.2;
+  S.shape=S.next;S.next=-1;S.T=0;if(S.shape!==3)S.box=0;S.squeeze=0;S.trail=calm?0:1;S.front=S.hold=goal.yaw;S.starLit=false;S.litY=-.2;
   if(S.bang){S.impulse=19;S.flash=.5;S.shock=[.6,1];S.frost=0;sound('burst')}
   else{S.impulse=S.shape&&!calm?5:0;if(!S.shape){S.frost=.1;sound('gather')}}
   aim(S.shape);
@@ -843,10 +848,10 @@ function update(dt){
   while(cues.length&&cues[0][0]<=ac.currentTime){const i=Math.round(cues.shift()[1]*15);for(let k=Math.max(0,i-1);k<=Math.min(15,i+1);k++)notes[k]=Math.max(notes[k],k===i?1:.5)}
   // 视角：树和星河自己慢慢转；爱心和字只在正面轻轻摆
   goal.yaw+=goal.spin*dt;goal.spin*=Math.exp(-dt*2.6);
-  if(!calm&&!pointers.size&&!focus&&S.idle>1.2){if(S.shape<2)goal.yaw+=dt*.13;else if(S.idle>2)goal.yaw+=(S.front+(S.box?.26:S.shape===2?.34:.16)*Math.sin(time*.5)-goal.yaw)*ease(1.3,dt)}
+  if(!calm&&!pointers.size&&!focus&&S.idle>1.2){if(S.shape<2){goal.yaw+=dt*.13;S.hold+=dt*.13}else if(S.idle>2)goal.yaw+=(S.front+(S.box?.26:S.shape===2?.34:.16)*Math.sin(time*.5)-goal.yaw)*ease(1.3,dt)}
   brush.k*=Math.exp(-dt*7);
   if(S.auto&&S.next<0&&!focus){S.autoT+=dt;if(S.autoT>[9,6,6,7][S.shape])go([1,3,0,2][S.shape])}
-  moveCards(dt);camera(dt);
+  camera(dt);moveCards(dt);
 }
 
 /* ================= 每帧绘制 ================= */
@@ -888,6 +893,7 @@ function render(dt){
   gl.bindVertexArray(starVao);use(STAR,{uMirror:1,uGain:1});gl.drawArrays(gl.TRIANGLES,0,60);
   if(S.box&&S.boxK>.8&&S.T>1.1&&S.next<0){gl.colorMask(false,false,false,false);gl.bindVertexArray(boxVao);set(STAR,{uPos:[0,0,0],uRot:look.uBoxR,uSize:1});gl.drawArrays(gl.TRIANGLES,0,72);gl.colorMask(true,true,true,true)}
   drawCards(cards.filter(c=>c!==focus),1);
+  const L=story.card;if(L&&L.hook&&L.line>.01&&L!==focus){gl.bindVertexArray(noVao);use(THREAD,{uVP:view.vp,uFrom:L.hook,uTo:L.p.map((v,k)=>v+L.Y[k]*(L.half[1]+.1)*L.s),uSide:view.R.map(v=>v*L.wire),uCol:[.95,.68,.34],uAlpha:.8*L.line});gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
   gl.bindVertexArray(drawVao[cur]);use(BALLS,{uMirror:1,uGain:1});dots(BALL,1);
   // 发光的东西
   gl.depthMask(false);
@@ -1006,10 +1012,32 @@ function photoInfo(){
   $('giftInfo').textContent=n?`树上现在的颜色、雪和 ${n} 张照片都会装进文件。照片太大，链接里放不下`:'树上现在的颜色和雪会一起装进去，还没挂照片';
   $('giftSave').classList.toggle('main',!!n);$('giftCopy').classList.toggle('main',!n);
 }
+function nook(c){ // 信挂在右上角的按钮下面：中心在屏幕上的位置和高度，都是像素
+  const{cw,ch}=view,top=view.top+16,w=c.half[0]/c.half[1];let h=clamp(Math.min(ch*.19,cw*.29),64,210);
+  if(S.shape===3){ // 祝福的字太多，快顶到信的时候，信就小一点
+    const k=goal.dist/goal.zoom*TANF,right=cw/2*(1+textSize[0]/2/(k*view.aspect)),up=ch/2*(1+view.shift-(textSize[1]/2-.2)/k);
+    if(right>view.right-h*w)h=clamp(up-8-top,52,h);
+  }
+  return[view.right-h*w/2,top+h/2,h];
+}
+function around(j,m){ // 照片在星河、爱心、字的周围各有固定的位置。j：第几张，m：一共几张。返回位置和大小
+  const big=clamp(20/m,.8,1.35),half=goal.dist/goal.zoom*TANF*view.aspect;
+  if(S.shape===1){const a=2.3+j/m*6.28318,R=m>8?6.2+j%2*1.7:7;return[Math.cos(a)*Math.min(R,half-1),5.5,Math.sin(a)*R,big]}
+  if(S.shape===3&&view.aspect<1){ // 手机上字占满了宽度，照片一排排放在字下面
+    const size=r=>Math.min(1.35,6/Math.ceil(m/r),1.44/r);let r=1;while(r<3&&size(r+1)>size(r)*1.15)r++;
+    const per=Math.ceil(m/r),row=j/per|0,s=size(r),many=row<r-1?per:m-per*row,gap=Math.min(1.7,7.5/per);
+    return[(j-row*per-(many-1)/2)*gap,4.95-textSize[1]/2-.75*s-row*1.6*s,3,s];
+  }
+  const side=j%2?1:-1,k=j>>1,rows=m+1-j%2>>1,b=(k-(rows-1)/2)*Math.min(.62,2.2/Math.max(1,rows-1)),far=rows>6?k%2*.9:0,sin=Math.sin(b),cos=Math.cos(b); // 照片多了就里外错开两列
+  if(S.shape===2)return[side*(view.aspect<1?5*(.72+.28*cos)-far:6.4*(.72+.28*cos)+far),5-sin*4.6,sin*3,big];
+  const y=5-sin*(textSize[1]/2+1.9),tall=half/view.aspect;let room=half*(.92-sin*3*TANF/tall)-.8*big; // 镜头会左右轻摆，边上留点余量
+  if(side>0&&story.card){const[a,b,h]=nook(story.card);if(y+big>goal.ty+(1-(2*b+h)/view.ch+view.shift)*tall)room=Math.min(room,((2*a-h*.8)/view.cw-1)*half-.62*big-.7)} // 右上方给信留出空
+  return[side*Math.min(cos*(textSize[0]/2+1.4+far),room),y,sin*3,big];
+}
 function moveCards(dt){
-  dim+=((focus?1:0)-dim)*ease(7,dt);const n=cards.length;
+  dim+=((focus?1:0)-dim)*ease(7,dt);const n=cards.length,L=story.card,m=n-(L?1:0),V=[view.R,view.U,view.F],world=q=>V[0].map((v,k)=>v*q[0]+V[1][k]*q[1]+V[2][k]*q[2]);
   cards.forEach((c,i)=>{
-    let p,N,s,Y=[0,1,0];const B=view.F.map(x=>-x);
+    let p,N,s,Y=[0,1,0],pin=false;const B=view.F.map(x=>-x);
     if(c===focus){
       const d=8,fitH=.7*2*TANF*d/(2*c.half[1]),fitW=.84*2*TANF*d*view.aspect/(2*c.half[0]);s=Math.min(fitH,fitW);
       p=view.eye.map((e,k)=>e+view.F[k]*d+view.U[k]*(view.shift+.05)*TANF*d);N=B;Y=view.U;
@@ -1017,18 +1045,21 @@ function moveCards(dt){
       N=norm([B[0],B[1]*.5,B[2]]);p=[0,2,0];s=.01;
       if(c===story.card){const f=norm([B[0],0,B[2]]),q=.05*Math.sin(time*1.3)-.07;p=[f[0]*3.7,1.72+.04*Math.sin(time*.9),f[2]*3.7];s=1.62;Y=norm([view.R[0]*q,1,view.R[2]*q])}
     }else if(!S.shape){
-      const h=.1+.72*(i+.5)/n,a=i*2.399963+.9,r=radius(h)*.98+.3,sw=calm?0:Math.sin(time*.9+i*1.7)*.07;p=[Math.cos(a)*r,BOT+h*8.2+.1,Math.sin(a)*r];
+      const h=.1+.72*(i+.5)/n,a=i*2.399963+1.02-S.front,r=radius(h)*.98+.3,sw=calm?0:Math.sin(time*.9+i*1.7)*.07;p=[Math.cos(a)*r,BOT+h*8.2+.1,Math.sin(a)*r];
       const ox=Math.cos(a+sw),oz=Math.sin(a+sw),turn=.75*clamp(ox*B[0]+oz*B[2]+.5);N=norm([ox+B[0]*turn,.12,oz+B[2]*turn]);s=(n>14?.95:1.2)*(1-.25*h); // 朝外挂，侧面的略微转向镜头
+    }else if(c===L){ // 信用一根金线挂在右上角，位置跟着屏幕，不跟着场景转
+      const d=Math.min(10,view.dist*.42),u=2*TANF*d/view.ch,up=view.shift*TANF*d,[x,y,h]=nook(c),q=calm?0:.018*Math.sin(time*.9),x0=(x-view.cw/2)*u,y0=(view.ch/2+8)*u+up,l=y0-(view.ch/2-y)*u-up;
+      pin=true;p=[x0+Math.sin(q)*l,y0-Math.cos(q)*l,d];s=h/2*u/c.half[1];N=B;Y=world([-Math.sin(q),Math.cos(q),0]);
+      c.hook=world([x0,y0,d]).map((v,k)=>v+view.eye[k]);c.wire=.7*u;
     }else{
-      N=norm([B[0],B[1]*.6,B[2]]);s=clamp(20/n,.8,1.35);
-      if(S.shape===1){const a=i/n*6.28318+S.gal*.8,R=7+Math.sin(i*2.3);p=[Math.cos(a)*R,5.4+1.5*Math.sin(i*2.1+time*.3),Math.sin(a)*R]}
-      else{ // 绕着爱心或字的外圈走，前低后高，不挡主体
-        const a=i/n*6.28318+time*.14,wide=view.aspect<1?0:1,Rx=S.shape===2?5+1.4*wide:textSize[0]/2+wide,Ry=S.shape===2?4.6:textSize[1]/2+1.9,x=Math.cos(a)*Rx,z=Math.sin(a)*3,u=Math.cos(S.front),v=Math.sin(S.front);
-        p=[x*u+z*v,5.2-Math.sin(a)*Ry,z*u-x*v];if(story.on&&S.shape===3)s=.01; // 礼物里演到字的时候，照片先收起来
-      }
+      const j=L?i-1:i,[x,y,z,k]=around(j,m),a=S.shape===1?S.hold:S.front,u=Math.cos(a),v=Math.sin(a);
+      N=norm([B[0],B[1]*.6,B[2]]);s=k;p=[x*u+z*v,y+(calm?0:.05*Math.sin(time*.8+j*1.9)),z*u-x*v];if(story.on&&S.shape===3)s=.01; // 礼物里演到字的时候，照片先收起来
     }
     const X=norm(cross(Y,N)),Y2=cross(N,X),w=c===focus?9:S.T<1.6&&!S.shape?3:5,e=ease(6,dt);
-    for(let k=0;k<3;k++){c.v[k]+=((p[k]-c.p[k])*w*w-1.8*w*c.v[k])*dt;c.p[k]+=c.v[k]*dt;c.X[k]+=(X[k]-c.X[k])*e;c.Y[k]+=(Y2[k]-c.Y[k])*e}
+    if(pin&&!c.q){c.q=V.map(a=>dot(a,c.p.map((v,k)=>v-view.eye[k])));c.v=V.map(a=>dot(a,c.v))}else if(!pin&&c.q){c.v=world(c.v);c.q=null} // c.q：相对镜头的位置
+    const at=c.q||c.p;c.line=(c.line||0)+((pin?1:0)-(c.line||0))*ease(pin?1.6:9,dt);
+    for(let k=0;k<3;k++){c.v[k]+=((p[k]-at[k])*w*w-1.8*w*c.v[k])*dt;at[k]+=c.v[k]*dt;c.X[k]+=(X[k]-c.X[k])*e;c.Y[k]+=(Y2[k]-c.Y[k])*e}
+    if(pin)c.p=world(at).map((v,k)=>v+view.eye[k]);
     c.X=norm(c.X);c.Y=norm(c.Y.map((v,k)=>v-c.X[k]*dot(c.X,c.Y)));c.s+=(s-c.s)*ease(6,dt);
   });
 }
@@ -1251,7 +1282,7 @@ async function writeLetter(){ // 毛笔字体到了，信要重写一遍
 function scenes(d){ // 每一幕返回要停几秒
   const pics=cards.filter(c=>c.photo).slice(0,8);
   return[
-    ()=>{document.body.classList.remove('boxed');title(d.to||d.lines[0],d.from,!!d.to);if(SONGS[d.song])play(true,d.song);go(1,[0,2.2,0]);say('');return calm?1.6:2.6},
+    ()=>{document.body.classList.remove('boxed');title(d.to||d.lines[0],d.from,!!d.to);if(SONGS[d.song])play(true,d.song);go(1,[0,2.2,0]);say('');return calm?6:8.5}, // 盒子炸开，先看一会儿星河
     ()=>{go(0);say('点一下，看下一幕');return pics.length?7:8.5},
     ...pics.map(c=>()=>{focus=c;return 3.6}),
     ...d.lines.map(t=>()=>{focus=null;sayWish(t);go(3);return 4.6+.2*[...t].length}),
