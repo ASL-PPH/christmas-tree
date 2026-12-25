@@ -73,13 +73,22 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
 #handBox canvas{display:block;width:100%;height:auto;aspect-ratio:4/3;background:#020a0a}
 #handBox p{margin:0;padding:9px 13px;line-height:1.45}
 #handBox ul{list-style:none;margin:0;padding:0 5px 6px}
-#handBox li{display:flex;justify-content:space-between;padding:3px 8px;border-radius:9px;color:var(--dim)}
+#handBox li{display:flex;gap:7px;padding:3px 8px;border-radius:9px;color:var(--dim)}
+#handBox li span{flex:1}
+#handBox li b{font-weight:400}
+#handBox i,#handGuide i{font-style:normal}
+#handGuide{list-style:none;margin:-6px 0;padding:0}
+#handGuide li{display:grid;grid-template-columns:36px 1fr auto;align-items:center;min-height:36px;font-size:15px}
+#handGuide i{font-size:21px}
+#handGuide span{color:var(--dim)}
+#handGo{flex:1;justify-content:center;font-size:15px;min-height:48px}
 #handBox li.on{background:var(--ink);color:var(--leaf)}
 #back{position:fixed;right:var(--r);top:var(--t);width:44px;height:44px;border-radius:50%;display:grid;place-items:center;opacity:.28;border:1px solid var(--line)}
 #back:hover,#back:focus-visible{opacity:1}
 #nogl{position:fixed;inset:0;display:grid;place-items:center;padding:30px;text-align:center;background:#04100f}
 body.bare h1,body.bare #tools,body.bare #shapes,body.bare #hint,body.bare .panel,body.bare #handBox{display:none}
 body.boxed h1{opacity:0}
+#wish .to{writing-mode:horizontal-tb;display:inline-block;max-height:none;font-size:.8em;letter-spacing:0;margin-bottom:.22em}
 body.wait #tools{display:none}
 body.story #wish{pointer-events:none}
 body.story #shapes,body.story claude-share,body.story #tools button:not(#musicBtn):not(#skipBtn){display:none}
@@ -88,7 +97,7 @@ body.story #shapes,body.story claude-share,body.story #tools button:not(#musicBt
   #shapes button{flex:1;flex-direction:column;justify-content:center;gap:2px;padding:6px 4px;font-size:13px;min-height:52px}
 }
 @media(max-width:900px){#handBox{bottom:calc(var(--b) + 72px)}}
-@media(max-width:560px){#handBox{width:132px;font-size:13px}#handBox ul{display:none}body.open h1{visibility:hidden}#photoBtn{display:none!important}}
+@media(max-width:560px){#handBox{width:142px;font-size:13px}#handBox ul{display:flex;justify-content:space-between;padding:0 7px 8px}#handBox li{padding:2px 3px}#handBox li span,#handBox li b,body.open #handBox{display:none}body.open h1{visibility:hidden}#photoBtn{display:none!important}}
 @media(max-width:400px){#tools{gap:4px}#tools button{width:44px;height:44px}}
 @media(max-height:480px){#wishSub{display:none}}
 @media(max-width:560px),(max-height:480px){body.open #shapes{display:none}body.open #hint{bottom:var(--b)}.panel{max-height:calc(100% - var(--t) - var(--b) - 108px)}}
@@ -104,7 +113,7 @@ body.story #shapes,body.story claude-share,body.story #tools button:not(#musicBt
   <claude-share></claude-share><!-- 只在 claude.ai 的网页版里出现 -->
   <button id="musicBtn" aria-pressed="false" aria-label="音乐" title="音乐（M）"><svg viewBox="0 0 24 24"><path d="M9 18V6.5L19 4.500V16M9 18a2.600 2.300 0 1 1-5.200 0A2.600 2.300 0 0 1 9 18zM19 16a2.600 2.300 0 1 1-5.200 0 2.600 2.300 0 0 1 5.200 0z"/></svg></button>
   <button id="photoBtn" aria-label="挂照片" title="挂照片"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 16l4.800-5 4 4 2.700-2.700L20 16.500M15.600 9.200h.02"/></svg></button>
-  <button id="handBtn" aria-pressed="false" aria-label="手势" title="手势（要用摄像头）" hidden><svg viewBox="0 0 24 24"><path d="M8 13V5.600a1.400 1.400 0 0 1 2.800 0V11V4.200a1.400 1.400 0 0 1 2.800 0V11V5.400a1.400 1.400 0 0 1 2.800 0V12V8.200a1.400 1.400 0 0 1 2.800 0v6.300c0 3.600-2.600 6.200-6.200 6.200-2.700 0-4.300-1-5.700-3.200L4.600 13.200c-.5-.9-.2-1.800.6-2.200.8-.4 1.600-.1 2.100.6L8 13"/></svg></button>
+  <button id="handBtn" aria-pressed="false" aria-expanded="false" aria-controls="handPanel" aria-label="手势" title="用手势玩" hidden><svg viewBox="0 0 24 24"><path d="M8 13V5.600a1.400 1.400 0 0 1 2.800 0V11V4.200a1.400 1.400 0 0 1 2.800 0V11V5.400a1.400 1.400 0 0 1 2.800 0V12V8.200a1.400 1.400 0 0 1 2.800 0v6.300c0 3.600-2.600 6.200-6.200 6.200-2.700 0-4.300-1-5.700-3.200L4.600 13.200c-.5-.9-.2-1.800.6-2.200.8-.4 1.600-.1 2.100.6L8 13"/></svg></button>
   <button id="giftBtn" aria-expanded="false" aria-controls="giftPanel" aria-label="做成礼物" title="做成礼物送人"><svg viewBox="0 0 24 24"><path d="M4.500 11.500h15V20h-15zM3 7.700h18v3.800H3zM12 7.700V20M12 7.700C10.600 3.600 5.800 3.700 6.600 7.700M12 7.700c1.400-4.100 6.200-4 5.400 0"/></svg></button>
   <button id="againBtn" aria-label="再看一遍" title="再看一遍" hidden><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.300-5.200M7.600 3v4.200h4.200"/></svg></button>
   <button id="skipBtn" aria-label="跳过" title="跳过（Esc）" hidden><svg viewBox="0 0 24 24"><path d="M5 6.500l6.500 5.500L5 17.500zM12.500 6.500L19 12l-6.500 5.500z"/></svg></button>
@@ -132,8 +141,23 @@ body.story #shapes,body.story claude-share,body.story #tools button:not(#musicBt
   <p id="giftNote" role="status" hidden></p>
 </section>
 
+<section id="handPanel" class="panel" aria-labelledby="handHead" hidden>
+  <h2 id="handHead">用手势玩</h2>
+  <p>不用碰屏幕，对着摄像头比一比，树就会变。</p>
+  <ul id="handGuide">
+    <li><i aria-hidden="true">✋</i><span>张开手掌</span>炸成星河</li>
+    <li><i aria-hidden="true">✊</i><span>握拳</span>变回圣诞树</li>
+    <li><i aria-hidden="true">✌️</i><span>比耶</span>变成爱心</li>
+    <li><i aria-hidden="true">☝️</i><span>竖起食指</span>变成祝福的字</li>
+    <li><i aria-hidden="true">👌</i><span>比 OK</span>放大照片，再比换一张</li>
+    <li><i aria-hidden="true">👋</i><span>左右挥手</span>树跟着转</li>
+  </ul>
+  <p>画面只在这台设备上识别，不会上传。第一次要下载约 12 MB，光线亮一点认得更准。</p>
+  <div class="set"><button id="handGo" class="main">打开摄像头</button></div>
+</section>
+
 <div id="handBox" hidden><canvas id="handView" width="264" height="198"></canvas><p id="handText" role="status"></p>
-  <ul id="handList"><li data-g="open"><span>张开手掌</span>星河</li><li data-g="fist"><span>握拳</span>圣诞树</li><li data-g="two"><span>比耶</span>爱心</li><li data-g="one"><span>竖食指</span>祝福</li><li data-g="ok"><span>比 OK</span>看照片</li></ul></div>
+  <ul id="handList"><li data-g="open"><i aria-hidden="true">✋</i><span>张开手掌</span><b>星河</b></li><li data-g="fist"><i aria-hidden="true">✊</i><span>握拳</span><b>圣诞树</b></li><li data-g="two"><i aria-hidden="true">✌️</i><span>比耶</span><b>爱心</b></li><li data-g="one"><i aria-hidden="true">☝️</i><span>竖食指</span><b>祝福</b></li><li data-g="ok"><i aria-hidden="true">👌</i><span>比 OK</span><b>看照片</b></li></ul></div>
 <p id="hint" role="status"></p>
 
 <div id="shapes" role="group" aria-label="粒子形态">
@@ -180,7 +204,7 @@ async function fromLink(){
   finally{b.remove('story','boxed','wait');h.classList.remove('on');h.textContent=''}
 }
 const gift=$('gift')?JSON.parse($('gift').textContent):await fromLink(); // 页面或网址里带着礼物，说明这是别人送来的
-if(gift&&!$('gift'))document.title=(gift.to?'给'+gift.to+'的':'')+'圣诞树';
+if(gift&&!$('gift'))document.title=gift.to?'To '+gift.to:'圣诞树';
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const touch=matchMedia('(pointer:coarse)').matches;
 const web=!!window.claude; // 在 claude.ai 的网页版里打开
@@ -944,9 +968,10 @@ async function sayWish(text){ // 把一句话排成粒子字：先用手头的�
   try{await document.fonts.load(BRUSH,text)}catch(e){return}
   if(wish===text&&!S.box&&document.fonts.check(BRUSH,text))lay();
 }
-function title(main,sign){ // 左上角竖排的标题和落款，太长就缩小
-  const m=$('wishMain'),long=[...main].reduce((n,c)=>n+(/[\u2e80-\uffef]/.test(c)?1:.5),0);
-  m.textContent=main;m.style.fontSize=long>9?`calc(clamp(38px,6.6vmin,60px)*${(9/long).toFixed(2)})`:'';
+function title(main,sign,to){ // 左上角竖排的标题和落款，太长就缩小。to：前面加上 To。中文名字上面横着写，英文名字跟着一起转过来
+  const m=$('wishMain'),long=[...main].reduce((n,c)=>n+(/[\u2e80-\uffef]/.test(c)?1:.5),to?1:0);
+  m.textContent=main;if(to){const t=document.createElement('span');if(/[\u2e80-\uffef]/.test(main))t.className='to';t.textContent='To ';m.prepend(t)}
+  m.style.fontSize=long>9?`calc(clamp(38px,6.6vmin,60px)*${(9/long).toFixed(2)})`:'';
   $('wishSub').textContent=sign||'Merry Christmas';$('wish').classList.toggle('signed',!!sign);
 }
 function setWish(text,save){const t=text.trim()||'圣诞快乐';title(t);if(save)store('wish',text.trim());sayWish(t)}
@@ -1134,12 +1159,12 @@ async function handOn(){
     handUI('正在加载手势识别…');lagT=-12;await handNet(); // 加载时的卡顿不算数，别因此降画质
     if(hand.on&&hand.video===v){handUI('把手举到镜头前');watch(v)}
   }catch(e){
-    if(!hand.on)return;const n=e&&e.name;handOff();
-    say(n==='NotAllowedError'?web?'没拿到摄像头。刚点了允许的话，再点一次手势就行；在 Claude 的 App 里用不了，要用浏览器打开这个网页':'没拿到摄像头权限，在地址栏旁边允许以后再点一次':n==='NotFoundError'?'这台设备上没找到摄像头':n==='NotReadableError'?'摄像头正被别的程序占用':'手势识别没加载成功，检查一下网络再试');
+    if(!hand.on)return;const n=e&&e.name,wx=!hand.video&&/MicroMessenger/i.test(navigator.userAgent);handOff();
+    say(wx?'微信里没拿到摄像头。点右上角的“…”，选“在浏览器打开”再试':n==='NotAllowedError'?web?'没拿到摄像头。刚点了允许的话，再打开一次就行；在 Claude 的 App 里用不了，要用浏览器打开这个网页':'没拿到摄像头权限，在浏览器里允许以后再打开一次':n==='NotFoundError'?'这台设备上没找到摄像头':n==='NotReadableError'?'摄像头正被别的程序占用':'手势识别没加载成功，检查一下网络再试');
   }
 }
 function handOff(){hand.on=false;if(hand.video)hand.video.srcObject.getTracks().forEach(t=>t.stop());hand.video=hand.pose=hand.fired=hand.at=null;handUI()}
-function handUI(text){$('handBox').hidden=!hand.on;$('handBtn').setAttribute('aria-pressed',hand.on);if(text)$('handText').textContent=text;document.querySelectorAll('#handList li').forEach(li=>li.classList.toggle('on',li.dataset.g===hand.fired))}
+function handUI(text){$('handBox').hidden=!hand.on;$('handBtn').setAttribute('aria-pressed',hand.on);$('handGo').textContent=hand.on?'关掉摄像头':'打开摄像头';if(text)$('handText').textContent=text;document.querySelectorAll('#handList li').forEach(li=>li.classList.toggle('on',li.dataset.g===hand.fired))}
 function watch(v){ // 一次只送一帧，后台认完再送下一帧
   const id=++hand.id,on=()=>hand.on&&hand.id===id;let bad=0;
   const next=async()=>{
@@ -1178,7 +1203,7 @@ function onHand(p,w){
   g.strokeStyle='#ffc768';g.lineWidth=2.5;g.lineJoin=g.lineCap='round';g.beginPath();for(const b of BONES)b.forEach((j,i)=>i?g.lineTo(X(j),Y(j)):g.moveTo(X(j),Y(j)));g.stroke();
   g.fillStyle='#fff';for(let i=0;i<21;i++){g.beginPath();g.arc(X(i),Y(i),2.6,0,7);g.fill()}
 }
-if((self===top||web)&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){$('handBtn').hidden=false;$('handBtn').onclick=()=>hand.on?handOff():handOn()} // 嵌在一般网页里用不了摄像头，就不显示
+if((self===top||web)&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){$('handBtn').hidden=false;$('handBtn').onclick=()=>openPanel($('handPanel').hidden?'handPanel':'');$('handGo').onclick=()=>{closePanel();hand.on?handOff():handOn()}} // 嵌在一般网页里用不了摄像头，就不显示
 
 /* ================= 送人的礼物：先是一个盒子，拆开以后一幕一幕演 ================= */
 const story={on:false,i:0,t:0,s:0,list:[],data:null,old:null,card:null};
@@ -1210,7 +1235,7 @@ function letter(d){ // 信：没拆时挂在盒子前面，拆开后挂到树上
   x.fillStyle='#efe3c8';x.fillRect(0,0,w,h);
   for(let i=0;i<520;i++){const r=1.5+7*rnd()**4;x.fillStyle=`rgba(200,150,58,${(.1+.55*rnd()**2).toFixed(2)})`;x.fillRect(rnd()*w,rnd()*h,r,r*(.4+rnd()))} // 洒金纸
   x.textAlign='center';x.textBaseline='middle';x.fillStyle='#7d0c1e';
-  if(d.to){x.font=face(92);x.fillText('给',w/2,128)}
+  if(d.to){x.font=face(112);x.fillText('To',w/2,128)}
   x.font=face(fits(big,300,650));x.fillText(big,w/2,d.to?318:250);
   x.fillStyle='#bf9240';x.fillRect(w/2-80,492,160,4);
   const px=Math.min(82,300/Math.max(1,rest.length)/1.32,...rest.map(s=>fits(s,82,650)));
@@ -1219,14 +1244,14 @@ function letter(d){ // 信：没拆时挂在盒子前面，拆开后挂到树上
   return c;
 }
 async function writeLetter(){ // 毛笔字体到了，信要重写一遍
-  const k=story.card,d=story.data;if(!k)return;const all=['给',d.to,d.from,...d.lines].join('');
+  const k=story.card,d=story.data;if(!k)return;const all=['To',d.to,d.from,...d.lines].join('');
   try{await document.fonts.load(BRUSH,all)}catch(e){}
   if(story.card===k)paint(k,letter(d));
 }
 function scenes(d){ // 每一幕返回要停几秒
   const pics=cards.filter(c=>c.photo).slice(0,8);
   return[
-    ()=>{document.body.classList.remove('boxed');title(d.to?'给'+d.to:d.lines[0],d.from);if(SONGS[d.song])play(true,d.song);go(1,[0,2.2,0]);say('');return calm?1.6:2.6},
+    ()=>{document.body.classList.remove('boxed');title(d.to||d.lines[0],d.from,!!d.to);if(SONGS[d.song])play(true,d.song);go(1,[0,2.2,0]);say('');return calm?1.6:2.6},
     ()=>{go(0);say('点一下，看下一幕');return pics.length?7:8.5},
     ...pics.map(c=>()=>{focus=c;return 3.6}),
     ...d.lines.map(t=>()=>{focus=null;sayWish(t);go(3);return 4.6+.2*[...t].length}),
@@ -1240,7 +1265,7 @@ function present(d,old=null){ // 摆出礼物盒，等人来拆。old：预览�
   Object.assign(story,{on:true,i:0,t:0,data:d,old,card:mount(letter(d),.75,0)});const k=story.card;k.half=k.pic.map(v=>v+.028);k.picY=0;writeLetter(); // 信纸铺满整张卡片
   document.body.classList.add('story','boxed');$('skipBtn').hidden=false;$('skipBtn').title=old?'结束预览（Esc）':'跳过（Esc）';
   S.box=1;layBox();S.next=-1;if(S.shape===3){S.T=0;aim(3)}else go(3);
-  canvas.setAttribute('aria-label',`一个发光的礼物盒${d.to?'，写着给'+d.to:''}。按空格拆开`);say('点一下，拆开礼物',true);
+  canvas.setAttribute('aria-label',`一个发光的礼物盒${d.to?'，写着 To '+d.to:''}。按空格拆开`);say('点一下，拆开礼物',true);
 }
 function next(){
   if(story.t<.5||S.next>=0)return;
@@ -1250,7 +1275,7 @@ function next(){
 function endStory(){
   const{old,data:d}=story;story.on=false;focus=null;S.next=-1;S.box=0;document.body.classList.remove('story','boxed');$('skipBtn').hidden=true;canvas.setAttribute('aria-label',LABEL);
   if(old){drop(story.card);story.card=null;title(old.wish);sayWish(old.wish);if(playing!==old.playing||playing&&song!==old.song)play(old.playing,old.song);say('');openPanel('giftPanel')}
-  else{title(d.to?'给'+d.to:d.lines[0],d.from);sayWish(d.lines[0]);say('点一下树上的信和照片，可以放大看')}
+  else{title(d.to||d.lines[0],d.from,!!d.to);sayWish(d.lines[0]);say('点一下树上的信和照片，可以放大看')}
   go(0);document.querySelectorAll('#shapes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.i==='0'));
 }
 
@@ -1271,7 +1296,7 @@ async function fontCSS(text){ // 把用到的那几片毛笔字体也装进去�
   }catch(e){return''}
 }
 function giftPage(d,font){
-  const tag=(name,attr,body)=>`<${name} ${attr}>${body}</${name}>\n`,name=(d.to?'给'+d.to+'的':'')+'圣诞树';
+  const tag=(name,attr,body)=>`<${name} ${attr}>${body}</${name}>\n`,name=d.to?'To '+d.to:'圣诞树';
   return '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="utf-8">\n<title>'+name.replace(/[&<>]/g,c=>`&#${c.charCodeAt()};`)+'</title>\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'
     +(font?tag('style','id="font"',font):'')+tag('style','id="css"',SRC.css)+'</head>\n<body>\n'+SRC.ui+'\n'
     +tag('script','id="gift" type="application/json"',JSON.stringify(d).replace(/</g,'\\u003c'))+tag('script','id="app"',SRC.app)+'</body>\n</html>\n';
@@ -1294,7 +1319,7 @@ async function copyLink(){
 async function saveGift(){
   const d=giftForm(),name=`${d.to?'给'+d.to+'的':''}圣诞树.html`.replace(/[\\/:*?"<>|]/g,'');$('giftSave').disabled=true;note('正在打包…');
   try{
-    const font=await fontCSS(['给',d.to,d.from,...d.lines].join(''));d.photos=await Promise.all(cards.filter(c=>c.photo).map(c=>dataURL(c.photo)));
+    const font=await fontCSS(['To',d.to,d.from,...d.lines].join(''));d.photos=await Promise.all(cards.filter(c=>c.photo).map(c=>dataURL(c.photo)));
     const file=new Blob([giftPage(d,font)],{type:'text/html'}),size=file.size/1e6;
     if(web)await(await claude.use('downloads')).save({filename:name,data:file});
     else{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
@@ -1338,7 +1363,7 @@ function say(text,stay){clearTimeout(hintTimer);const h=$('hint');if(!text){h.cl
 
 const store=(k,v)=>{if(gift)return;try{v===undefined||v===''?localStorage.removeItem('tree.'+k):localStorage.setItem('tree.'+k,v)}catch(e){}};
 const recall=k=>{if(gift)return null;try{return localStorage.getItem('tree.'+k)}catch(e){return null}};
-function openPanel(id){for(const[p,b]of[['panel','setBtn'],['giftPanel','giftBtn']]){$(p).hidden=p!==id;$(b).setAttribute('aria-expanded',p===id)}document.body.classList.toggle('open',!!id);if(id){webFont();say('')}$('giftNote').hidden=$('giftLink').hidden=true}
+function openPanel(id){for(const[p,b]of[['panel','setBtn'],['giftPanel','giftBtn'],['handPanel','handBtn']]){$(p).hidden=p!==id;$(b).setAttribute('aria-expanded',p===id)}document.body.classList.toggle('open',!!id);if(id){webFont();say('')}$('giftNote').hidden=$('giftLink').hidden=true}
 const closePanel=()=>openPanel('');
 $('setBtn').onclick=()=>openPanel($('panel').hidden?'panel':'');
 $('wish').onclick=()=>{if(story.on)return;openPanel('panel');$('wishInput').focus();$('wishInput').select()};
@@ -1403,7 +1428,7 @@ else photoStore(s=>s.getAll(),'readonly').then(async list=>{for(const b of list|
 if(!$('font'))webFont(); // 礼物文件里已经带了用到的字，不用联网
 if(linkErr)say(linkErr,true);
 if(!web)addEventListener('hashchange',()=>location.reload());
-if(web&&Date.now()-recall('hand')<60000)setTimeout(()=>say('刚才允许了摄像头的话，再点一次手势就能用了'),900);
+if(web&&Date.now()-recall('hand')<60000)setTimeout(()=>say('刚才允许了摄像头的话，再打开一次手势就能用了'),900);
 else if(!gift)setTimeout(()=>{if(!$('hint').textContent&&!first&&!S.shape&&!focus&&!document.body.classList.contains('open')&&!story.on&&!hand.on)say('点一下树，它会炸成一片星河')},3600);
 last=performance.now();requestAnimationFrame(frame);
 })();
